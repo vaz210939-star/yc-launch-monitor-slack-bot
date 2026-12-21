@@ -31,7 +31,7 @@ def _real_collectors(settings: Settings, transport):
     return [
         YCDirectoryCollector(transport),
         SpeedrunCollector(transport),
-        XCollector(transport, settings.twitter_api_key, settings.x_queries),
+        XCollector(transport, settings.twitter_api_key, settings.x_queries, sorsa_key=settings.sorsa_api_key),
         LinkedInCollector(transport, settings.tinyfish_api_key, settings.linkedin_queries),
     ]
 

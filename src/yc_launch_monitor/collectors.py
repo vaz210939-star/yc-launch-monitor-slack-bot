@@ -197,15 +197,23 @@ class XCollector:
         api_key: str,
         queries: tuple[str, ...] | None = None,
         *,
+        sorsa_key: str = "",
         sleep=time.sleep,
     ):
         self.transport = transport
         self.api_key = api_key.strip()
         self.queries = queries or type(self).queries
+        self.sorsa_key = sorsa_key.strip()
         self.sleep = sleep
 
     def _search(self, query: str) -> dict[str, Any]:
         def request() -> dict[str, Any]:
+            if self.sorsa_key:
+                return self.transport.post_json(
+                    "https://api.sorsa.io/v3/search-tweets",
+                    {"query": query, "order": "latest"},
+                    headers={"ApiKey": self.sorsa_key},
+                )
             return self.transport.get_json(
                 self.endpoint,
                 headers={"X-API-Key": self.api_key, "Accept": "application/json"},
@@ -221,8 +229,8 @@ class XCollector:
         return request()
 
     def collect(self) -> CollectorResult:
-        if not self.api_key:
-            return CollectorResult(self.name, CollectorHealth.NOT_CONFIGURED, diagnostic="TWITTERAPIIO_API_KEY is not configured")
+        if not (self.sorsa_key or self.api_key):
+            return CollectorResult(self.name, CollectorHealth.NOT_CONFIGURED, diagnostic="Neither SORSA_API_KEY nor TWITTERAPIIO_API_KEY is configured")
         signals = []
         failures: list[str] = []
         for index, query in enumerate(self.queries):
@@ -232,6 +240,8 @@ class XCollector:
                 data = self._search(query)
                 if not isinstance(data, dict):
                     raise ValueError("X response is not an object")
+                if self.sorsa_key and not isinstance(data.get("tweets"), list):
+                    raise ValueError("Sorsa response missing tweets")
                 nested = data.get("data")
                 nested_tweets = nested.get("tweets") if isinstance(nested, dict) else None
                 tweets = data.get("tweets") or nested_tweets or []
@@ -240,7 +250,7 @@ class XCollector:
                 for tweet in tweets:
                     if not isinstance(tweet, dict):
                         continue
-                    author = tweet.get("author")
+                    author = tweet.get("user" if self.sorsa_key else "author")
                     if not isinstance(author, dict):
                         author = {}
                     source_id = str(tweet.get("id") or tweet.get("tweet_id") or "").strip()
@@ -248,13 +258,15 @@ class XCollector:
                         continue
                     username = str(author.get("userName") or author.get("username") or "")
                     url = f"https://x.com/{username}/status/{source_id}" if username else f"https://x.com/i/status/{source_id}"
-                    text = str(tweet.get("text") or "")
+                    text = str(tweet.get("full_text" if self.sorsa_key else "text") or "")
+                    if self.sorsa_key and (not text.strip() or not source_id.isdigit()):
+                        continue
                     signals.append(Signal(
                         source=self.name,
                         source_id=source_id,
                         source_url=str(url),
                         company_name=str(tweet.get("company") or _extract_company_name(text)),
-                        founder_name=str(author.get("name") or username),
+                        founder_name=str(author.get("display_name") or author.get("name") or username),
                         text=text,
                         occurred_at=tweet.get("createdAt") or tweet.get("created_at"),
                         metadata={"username": username},

@@ -60,12 +60,14 @@ class Settings:
     interval_seconds: int
     health_host: str
     health_port: int
+    sorsa_api_key: str = ""
 
     @classmethod
     def from_env(cls) -> "Settings":
         _load_dotenv()
         return cls(
             database_path=Path(os.getenv("MONITOR_DATABASE_PATH", "data/monitor.db")),
+            sorsa_api_key=os.getenv("SORSA_API_KEY", ""),
             twitter_api_key=os.getenv("TWITTERAPIIO_API_KEY", ""),
             tinyfish_api_key=os.getenv("TINYFISH_API_KEY", ""),
             x_queries=_queries("X_QUERIES_JSON"),

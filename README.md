@@ -4,7 +4,7 @@ A persistent, read-only monitor for newly visible startup launches and founder a
 
 - the official YC Directory;
 - the public a16z Speedrun company directory;
-- X announcements through TwitterAPI.io;
+- X announcements through a configurable search provider;
 - public LinkedIn post search through TinyFish Search;
 - Slack delivery through an OAuth bot token.
 
@@ -34,7 +34,7 @@ python -m yc_launch_monitor demo --json
 
 Copy `.env.example` to `.env` and set environment variables in the deployment platform. Do not commit `.env`.
 
-- `TWITTERAPIIO_API_KEY`: read-only TwitterAPI.io key.
+- `SORSA_API_KEY` — optional read-only [Sorsa search](https://api.sorsa.io/migrate-from-twitterapi-io) key. Takes precedence over the legacy `TWITTERAPIIO_API_KEY`. Each configured query can incur a charge per poll, plus one retry on HTTP 429. Leave both keys unset to skip X.
 - `TINYFISH_API_KEY`: TinyFish Search key; no LinkedIn credentials or cookies.
 - `X_QUERIES_JSON` and `LINKEDIN_QUERIES_JSON`: optional JSON arrays for changing search criteria without editing code.
 - `SLACK_BOT_TOKEN`: Slack `xoxb-...` OAuth bot token.
